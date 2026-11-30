@@ -23,7 +23,7 @@
 4. [x] Work items CRUD (Epic/Story/Task/Bug) + hierarchy + links (+ audit history recorded and shown)
 5. [x] Attachments (photo from phone) — bug fields already done in 4
 6. [x] Kanban board with drag & drop (dnd-kit, touch)
-7. [ ] History (audit) + comments + assignment
+7. [x] History (audit) + comments + assignment
 8. [ ] PWA: manifest, service worker, installable, mobile-first
 9. [ ] Dockerfile for VPS deploy
 
@@ -39,3 +39,4 @@ Later: sprints, dashboards, GitHub commits/PR linking (webhooks), push notificat
 - 2026-11-29: Login no longer leaks account existence via timing (dummy bcrypt compare). Attachments: 10 MB/file, 25 MB/request, type sniffed from magic bytes (jpg/png/gif/webp/heic/pdf/mp4/txt), stored in `STORAGE_DIR` under generated keys, served only to signed-in users via `/api/attachments/[id]` (nosniff + CSP sandbox), delete = uploader or admin, history entries. 71 tests, build OK, E2E verified. All Docker containers stopped at end of session (start with `docker compose up -d`).
 - 2026-11-29: First real commit `99c424c` (not pushed). README rewritten. Docker cleanup: 13 old containers + unused images + build cache removed (~12 GB, user authorized); orphan volumes (~633 MB) kept.
 - 2026-11-29: Kanban done: `/projects/[key]/board`, columns by state, Epics excluded, filters type / assigned to me. Move = whole target column renumbered (step 1000) + state change with history, in one transaction; server rejects ids from other projects. Touch: long-press 250 ms. 81 tests, build OK, adapter verified against Postgres. Drag & drop itself not yet tried in a real browser.
+- 2026-11-29: Kanban committed `591057d`. Comments done: migration `comment_edited_at` (additive), plain text + `#123` links, edit = author only, delete = author or admin. `db:migrate` now also runs `prisma generate` (Prisma 7 no longer does it). 92 tests, build OK, E2E with 2 users (forged delete blocked). Inline edit covered by unit tests only. Test member `ana@waira.local` / `ana-password-1` created.

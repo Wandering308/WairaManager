@@ -14,7 +14,7 @@ attachments for bug reports. Built mobile-first and planned as an installable PW
 | Work items: hierarchy, links, bug fields, audit history | Done |
 | Attachments (photos from the phone, PDF, video, logs) | Done |
 | Kanban board (drag & drop, touch-friendly) | Done |
-| Comments | Pending |
+| Comments (with `#123` links) | Done |
 | PWA (installable) | Pending |
 | Production deploy (Docker on VPS) | Pending |
 
@@ -91,7 +91,7 @@ pnpm dev        # http://localhost:3000
 | `pnpm build` / `pnpm start` | Production build and server |
 | `pnpm test` | Unit tests (Vitest) |
 | `pnpm lint` | ESLint |
-| `pnpm db:migrate` | Create and apply a migration (`prisma migrate dev`) |
+| `pnpm db:migrate` | Create and apply a migration, then regenerate the Prisma client |
 | `pnpm db:seed` | Create or promote the first admin |
 | `pnpm db:studio` | Browse the database |
 
@@ -109,5 +109,7 @@ pnpm dev        # http://localhost:3000
   children) in New / Active / Resolved / Closed columns. Dragging a card across columns changes its
   state (recorded in the history); dragging inside a column reorders it. On a phone, long-press a
   card to drag it and swipe sideways to move between columns.
+- **Comments:** plain text (never rendered as HTML); `#123` becomes a link to that work item. Only
+  the author can edit (marked "edited"); the author or an admin can delete.
 - **Login limits:** 5 failures in 15 minutes lock an account for 15 minutes; 20 failures from one
   IP lock it for 30 minutes. Counters live in memory (single instance).

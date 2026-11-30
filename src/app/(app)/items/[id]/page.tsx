@@ -22,6 +22,8 @@ import {
 import { removeLinkAction } from "../actions";
 import { AddLinkForm } from "./add-link-form";
 import { AttachmentsPanel } from "./attachments-panel";
+import { Comments } from "./comments";
+import { listComments } from "@/modules/comments/infrastructure/comment-repository";
 import { EditWorkItemForm } from "./edit-work-item-form";
 
 type Peer = { id: number; type: WorkItemType; title: string; state: WorkItemState };
@@ -34,7 +36,7 @@ export default async function WorkItemPage({ params }: PageProps<"/items/[id]">)
   const item = await getItemDetail(id);
   if (!item) notFound();
 
-  const [parents, users] = await Promise.all([
+  const [parents, users, comments] = await Promise.all([
     listParentCandidates(item.project.id, item.type).then((list) => {
       const candidates = list.filter((p) => p.id !== item.id);
       // Keep the current parent selectable even if it is closed, or saving would silently clear it.
@@ -42,6 +44,7 @@ export default async function WorkItemPage({ params }: PageProps<"/items/[id]">)
       return candidates;
     }),
     listActiveUsers(),
+    listComments(item.id),
   ]);
   const childTypes = WORK_ITEM_TYPES.filter((t) => canBeChildOf(t, item.type));
   const userNames = new Map(users.map((u) => [u.id, u.name]));
@@ -68,7 +71,24 @@ export default async function WorkItemPage({ params }: PageProps<"/items/[id]">)
       </header>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
-        <EditWorkItemForm item={item} parents={parents} users={users} />
+        <div className="flex flex-col gap-4">
+          <EditWorkItemForm item={item} parents={parents} users={users} />
+          <Panel title={`Comments (${comments.length})`}>
+            <Comments
+              workItemId={item.id}
+              comments={comments.map((c) => ({
+                id: c.id,
+                author: c.author.name,
+                body: c.body,
+                // Formatted on the server so the client renders the exact same text
+                createdAt: c.createdAt.toLocaleString("es-CO"),
+                edited: c.editedAt !== null,
+                canEdit: c.authorId === user.id,
+                canDelete: c.authorId === user.id || user.role === "ADMIN",
+              }))}
+            />
+          </Panel>
+        </div>
 
         <aside className="flex flex-col gap-4">
           <Panel title={`Attachments (${item.attachments.length})`}>
