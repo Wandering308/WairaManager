@@ -24,6 +24,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skip static assets, PWA files and Next internals
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icons/).*)"],
+  // Skip static assets, PWA files and Next internals: they must load before signing in
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|manifest.webmanifest|sw.js|offline.html|icons/).*)",
+  ],
 };

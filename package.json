@@ -11,7 +11,8 @@
     "db:migrate": "prisma migrate dev && prisma generate",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "icons": "node scripts/gen-icons.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

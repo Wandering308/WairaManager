@@ -15,7 +15,8 @@ attachments for bug reports. Built mobile-first and planned as an installable PW
 | Attachments (photos from the phone, PDF, video, logs) | Done |
 | Kanban board (drag & drop, touch-friendly) | Done |
 | Comments (with `#123` links) | Done |
-| PWA (installable) | Pending |
+| PWA (installable, offline page) | Done |
+| Change own password | Pending |
 | Production deploy (Docker on VPS) | Pending |
 
 The task log lives in [`odd/tasks/mvp.md`](odd/tasks/mvp.md).
@@ -94,6 +95,7 @@ pnpm dev        # http://localhost:3000
 | `pnpm db:migrate` | Create and apply a migration, then regenerate the Prisma client |
 | `pnpm db:seed` | Create or promote the first admin |
 | `pnpm db:studio` | Browse the database |
+| `pnpm icons` | Regenerate the app icons (`scripts/gen-icons.mjs`) |
 
 ## Rules worth knowing
 
@@ -111,5 +113,10 @@ pnpm dev        # http://localhost:3000
   card to drag it and swipe sideways to move between columns.
 - **Comments:** plain text (never rendered as HTML); `#123` becomes a link to that work item. Only
   the author can edit (marked "edited"); the author or an admin can delete.
+- **PWA:** manifest in `src/app/manifest.ts`, service worker in `public/sw.js` (registered only in
+  production builds). It caches only build assets and icons and shows `public/offline.html` when
+  there is no connection; pages, RSC payloads, attachments and mutations are never cached, so a
+  shared phone keeps no one's data. Installing requires HTTPS (localhost is the only exception), so
+  phones can install it once it runs on the VPS. On iPhone the app shows a hint: Share → Add to Home Screen.
 - **Login limits:** 5 failures in 15 minutes lock an account for 15 minutes; 20 failures from one
   IP lock it for 30 minutes. Counters live in memory (single instance).
