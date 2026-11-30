@@ -1,0 +1,23 @@
+# Local development only. Production runs on the VPS (Dokploy or plain Compose).
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: waira_manager_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: waira
+      POSTGRES_PASSWORD: waira
+      POSTGRES_DB: waira_manager
+    ports:
+      # 5444 avoids clashes with rokproject (5433) and Waira-Fact (5442)
+      - "5444:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U waira -d waira_manager"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
