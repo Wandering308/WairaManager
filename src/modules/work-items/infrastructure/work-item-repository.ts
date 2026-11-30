@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/shared/infrastructure/prisma";
+import type { MoveDeps } from "../application/move-work-item";
 import type { WorkItemDeps } from "../application/work-item-use-cases";
 import { canBeChildOf } from "../domain/hierarchy";
 import { WORK_ITEM_TYPES, type WorkItemState, type WorkItemType } from "../domain/work-item";
@@ -70,6 +71,42 @@ export async function removeLink(linkId: string, actorId: string) {
     }),
   ]);
   return link;
+}
+
+export const moveDeps: MoveDeps = {
+  findItems: (ids) =>
+    prisma.workItem.findMany({ where: { id: { in: ids } }, select: { id: true, projectId: true, state: true } }),
+
+  applyMove: async ({ id, toState, stateChange, order, actorId }) => {
+    await prisma.$transaction([
+      ...(stateChange
+        ? [
+            prisma.workItem.update({ where: { id }, data: { state: toState } }),
+            prisma.historyEntry.create({ data: { ...stateChange, workItemId: id, actorId } }),
+          ]
+        : []),
+      ...order.map(({ id: cardId, boardOrder }) =>
+        prisma.workItem.update({ where: { id: cardId }, data: { boardOrder } }),
+      ),
+    ]);
+  },
+};
+
+/** Cards for the board: everything except Epics, which are tracked through their children. */
+export function listBoardItems(projectId: string, filters: { type?: WorkItemType; assigneeId?: string } = {}) {
+  return prisma.workItem.findMany({
+    where: { projectId, type: filters.type ?? { not: "EPIC" }, assigneeId: filters.assigneeId },
+    orderBy: [{ boardOrder: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      type: true,
+      title: true,
+      state: true,
+      priority: true,
+      severity: true,
+      assignee: { select: { name: true } },
+    },
+  });
 }
 
 export type ItemFilters = { type?: WorkItemType; state?: WorkItemState };

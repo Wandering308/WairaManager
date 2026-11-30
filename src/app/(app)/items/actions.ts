@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/modules/auth/infrastructure/dal";
 import { findProjectByKey } from "@/modules/projects/infrastructure/project-repository";
 import { addLink, createWorkItem, updateWorkItem } from "@/modules/work-items/application/work-item-use-cases";
-import { removeLink, workItemDeps } from "@/modules/work-items/infrastructure/work-item-repository";
+import { moveWorkItem } from "@/modules/work-items/application/move-work-item";
+import { moveDeps, removeLink, workItemDeps } from "@/modules/work-items/infrastructure/work-item-repository";
 
 export type FormState = { error?: string; saved?: boolean } | undefined;
 
@@ -49,6 +50,13 @@ export async function addLinkAction(sourceId: number, _prev: FormState, formData
   if (!result.ok) return { error: ERRORS[result.error] };
   refresh();
   return { saved: true };
+}
+
+/** Called by the board after a drag & drop. Returns an error message or null. */
+export async function moveWorkItemAction(move: { id: number; toState: string; orderedIds: number[] }) {
+  const user = await requireUser();
+  const result = await moveWorkItem(move, user.id, moveDeps);
+  return result.ok ? null : "That move is not valid any more. The board was reloaded.";
 }
 
 export async function removeLinkAction(formData: FormData) {

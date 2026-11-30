@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Plus } from "lucide-react";
+import { ProjectTabs } from "@/components/projects/project-tabs";
 import { ItemRef, StateBadge, STATE_LABEL, TYPE_LABEL, TypeIcon } from "@/components/work-items/labels";
 import { requireUser } from "@/modules/auth/infrastructure/dal";
 import { findProjectByKey } from "@/modules/projects/infrastructure/project-repository";
@@ -50,6 +51,8 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
           </form>
         )}
       </header>
+
+      <ProjectTabs projectKey={project.key} active="list" />
 
       {project.archived ? (
         <p className="card p-3 text-sm text-muted">This project is archived: no new items can be added.</p>

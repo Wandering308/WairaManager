@@ -13,7 +13,7 @@ attachments for bug reports. Built mobile-first and planned as an installable PW
 | Projects (create, archive) | Done |
 | Work items: hierarchy, links, bug fields, audit history | Done |
 | Attachments (photos from the phone, PDF, video, logs) | Done |
-| Kanban board | In progress |
+| Kanban board (drag & drop, touch-friendly) | Done |
 | Comments | Pending |
 | PWA (installable) | Pending |
 | Production deploy (Docker on VPS) | Pending |
@@ -105,5 +105,9 @@ pnpm dev        # http://localhost:3000
 - **Attachments:** up to 10 MB per file and 25 MB per upload. The type is detected from the file's
   bytes (JPG, PNG, GIF, WebP, HEIC, PDF, MP4, `.txt`/`.log`), files are stored under generated
   names in `STORAGE_DIR`, and they are only served to signed-in users.
+- **Board:** `/projects/<KEY>/board` shows Stories, Tasks and Bugs (Epics are tracked through their
+  children) in New / Active / Resolved / Closed columns. Dragging a card across columns changes its
+  state (recorded in the history); dragging inside a column reorders it. On a phone, long-press a
+  card to drag it and swipe sideways to move between columns.
 - **Login limits:** 5 failures in 15 minutes lock an account for 15 minutes; 20 failures from one
   IP lock it for 30 minutes. Counters live in memory (single instance).
