@@ -25,7 +25,7 @@
 6. [x] Kanban board with drag & drop (dnd-kit, touch)
 7. [x] History (audit) + comments + assignment
 8. [x] PWA: manifest, service worker, installable, mobile-first
-8b. [ ] Change own password (profile page)
+8b. [x] Change own password (profile page)
 9. [ ] Dockerfile for VPS deploy
 
 Later: sprints, dashboards, GitHub commits/PR linking (webhooks), push notifications.
@@ -42,3 +42,4 @@ Later: sprints, dashboards, GitHub commits/PR linking (webhooks), push notificat
 - 2026-11-29: Kanban done: `/projects/[key]/board`, columns by state, Epics excluded, filters type / assigned to me. Move = whole target column renumbered (step 1000) + state change with history, in one transaction; server rejects ids from other projects. Touch: long-press 250 ms. 81 tests, build OK, adapter verified against Postgres. Drag & drop itself not yet tried in a real browser.
 - 2026-11-29: Kanban committed `591057d`. Comments done: migration `comment_edited_at` (additive), plain text + `#123` links, edit = author only, delete = author or admin. `db:migrate` now also runs `prisma generate` (Prisma 7 no longer does it). 92 tests, build OK, E2E with 2 users (forged delete blocked). Inline edit covered by unit tests only. Test member `ana@waira.local` / `ana-password-1` created.
 - 2026-11-29: Comments committed `68b1466`. PWA done: manifest, generated icons (any + maskable + apple + favicon), hand-written privacy-first SW (caches only `/_next/static` + `/icons`, offline fallback page, routing unit-tested), prod-only registration, iOS install hint, security headers. 95 tests, build OK, HTTP checks OK. Not yet verified: SW registration / install prompt in a real browser, and on phones (needs HTTPS → VPS or tunnel).
+- 2026-11-29: PWA committed `0651ce3`. Password change done: `/account`, migration `user_password_changed_at` (additive), sessions older than the change are revoked (second precision), current device re-issued, login limiter reused. Fixed pre-existing redirect loop for deactivated users (DAL → `/api/auth/expired` clears cookie). `db:migrate` now a wrapper script (args went to `prisma generate` before and `migrate dev` hung waiting for a name). 104 tests, build OK, E2E OK. Ana's password is back to `ana-password-1`.

@@ -16,7 +16,7 @@ attachments for bug reports. Built mobile-first and planned as an installable PW
 | Kanban board (drag & drop, touch-friendly) | Done |
 | Comments (with `#123` links) | Done |
 | PWA (installable, offline page) | Done |
-| Change own password | Pending |
+| Change own password (signs out other devices) | Done |
 | Production deploy (Docker on VPS) | Pending |
 
 The task log lives in [`odd/tasks/mvp.md`](odd/tasks/mvp.md).
@@ -92,7 +92,7 @@ pnpm dev        # http://localhost:3000
 | `pnpm build` / `pnpm start` | Production build and server |
 | `pnpm test` | Unit tests (Vitest) |
 | `pnpm lint` | ESLint |
-| `pnpm db:migrate` | Create and apply a migration, then regenerate the Prisma client |
+| `pnpm db:migrate --name <change>` | Create and apply a migration, then regenerate the Prisma client |
 | `pnpm db:seed` | Create or promote the first admin |
 | `pnpm db:studio` | Browse the database |
 | `pnpm icons` | Regenerate the app icons (`scripts/gen-icons.mjs`) |
@@ -118,5 +118,9 @@ pnpm dev        # http://localhost:3000
   there is no connection; pages, RSC payloads, attachments and mutations are never cached, so a
   shared phone keeps no one's data. Installing requires HTTPS (localhost is the only exception), so
   phones can install it once it runs on the VPS. On iPhone the app shows a hint: Share → Add to Home Screen.
+- **Passwords:** `/account` changes your own password (current password required, same rate limit
+  as the login). Changing it revokes every session issued before the change, so other devices are
+  signed out; the current device gets a fresh session. A deactivated or revoked session is sent to
+  `/api/auth/expired`, which clears the cookie before showing the login page.
 - **Login limits:** 5 failures in 15 minutes lock an account for 15 minutes; 20 failures from one
   IP lock it for 30 minutes. Counters live in memory (single instance).

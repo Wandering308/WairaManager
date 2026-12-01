@@ -47,6 +47,8 @@ model User {
   role         Role     @default(MEMBER)
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
+  /// Sessions issued before this instant are rejected (sign out other devices)
+  passwordChangedAt DateTime?
 
   assigned    WorkItem[]     @relation("Assignee")
   created     WorkItem[]     @relation("Creator")

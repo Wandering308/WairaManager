@@ -13,8 +13,16 @@ export async function findUserByEmail(email: string): Promise<UserRecord | null>
 export async function findActiveUserById(id: string) {
   return prisma.user.findFirst({
     where: { id, active: true },
-    select: { id: true, email: true, name: true, role: true },
+    select: { id: true, email: true, name: true, role: true, passwordChangedAt: true },
   });
+}
+
+export async function findPasswordHash(id: string) {
+  return (await prisma.user.findUnique({ where: { id }, select: { passwordHash: true } }))?.passwordHash ?? null;
+}
+
+export async function updatePassword(id: string, passwordHash: string) {
+  await prisma.user.update({ where: { id }, data: { passwordHash, passwordChangedAt: new Date() } });
 }
 
 export async function listUsers() {
