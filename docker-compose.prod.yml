@@ -1,0 +1,58 @@
+# Production stack for the VPS (plain Compose or Dokploy "Compose" app).
+# Needs a .env next to this file with POSTGRES_PASSWORD and AUTH_SECRET (see README).
+#   docker compose -f docker-compose.prod.yml up -d --build
+# First admin:
+#   docker compose -f docker-compose.prod.yml run --rm \
+#     -e SEED_ADMIN_EMAIL=me@x.com -e SEED_ADMIN_PASSWORD='long-password' migrate pnpm db:seed
+# HTTPS is expected from a reverse proxy in front (Dokploy/Traefik, Caddy...): the session
+# cookie is Secure in production and the PWA needs HTTPS.
+
+x-database-url: &database-url postgresql://waira:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/waira_manager
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: waira
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: waira_manager
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U waira -d waira_manager"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Applies pending migrations, then exits. The app starts only if it succeeds.
+  migrate:
+    build:
+      context: .
+      target: migrator
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      target: runner
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: *database-url
+      AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      - attachments:/app/storage
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
+  attachments:

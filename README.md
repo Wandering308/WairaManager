@@ -17,7 +17,7 @@ attachments for bug reports. Built mobile-first and planned as an installable PW
 | Comments (with `#123` links) | Done |
 | PWA (installable, offline page) | Done |
 | Change own password (signs out other devices) | Done |
-| Production deploy (Docker on VPS) | Pending |
+| Production deploy (Docker on VPS) | Image + compose ready; not yet deployed to the VPS |
 
 The task log lives in [`odd/tasks/mvp.md`](odd/tasks/mvp.md).
 
@@ -83,6 +83,28 @@ SEED_ADMIN_EMAIL=you@example.com SEED_ADMIN_PASSWORD='a-long-password' SEED_ADMI
 # 6. Run
 pnpm dev        # http://localhost:3000
 ```
+
+## Production (Docker)
+
+`docker-compose.prod.yml` runs Postgres, a one-off `migrate` job (`prisma migrate deploy`) and the
+app (Next.js standalone server, ~300 MB image, non-root). The app starts only after migrations succeed.
+
+```bash
+# .env next to the compose file (never commit it)
+#   POSTGRES_PASSWORD="<random>"
+#   AUTH_SECRET="<at least 32 random characters>"
+#   APP_PORT=3000   # optional, host port
+docker compose -f docker-compose.prod.yml up -d --build
+
+# First admin
+docker compose -f docker-compose.prod.yml run --rm \
+  -e SEED_ADMIN_EMAIL=you@example.com -e SEED_ADMIN_PASSWORD='a-long-password' migrate pnpm db:seed
+```
+
+- Put HTTPS in front (Dokploy/Traefik, Caddy, ...): the session cookie is `Secure` in production and the
+  PWA only installs over HTTPS.
+- Data lives in two named volumes: `pgdata` (database) and `attachments` (uploaded files). Back up both.
+- Login rate limiting is in memory: run a single app replica.
 
 ## Scripts
 

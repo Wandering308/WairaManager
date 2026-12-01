@@ -1,0 +1,14 @@
+.git
+.atl
+.next
+node_modules
+src/generated
+storage
+coverage
+odd
+*.tsbuildinfo
+next-env.d.ts
+.env*
+Dockerfile
+.dockerignore
+docker-compose*.yml

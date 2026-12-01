@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const MAX_REQUEST_BODY = "25mb";
 
 const nextConfig: NextConfig = {
+  // Self-contained server in .next/standalone for the Docker image (no node_modules install at runtime)
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
