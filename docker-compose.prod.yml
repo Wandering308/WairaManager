@@ -6,8 +6,18 @@
 #     -e SEED_ADMIN_EMAIL=me@x.com -e SEED_ADMIN_PASSWORD='long-password' migrate pnpm db:seed
 # HTTPS is expected from a reverse proxy in front (Dokploy/Traefik, Caddy...): the session
 # cookie is Secure in production and the PWA needs HTTPS.
+#
+# Sized for a small team (a handful of users): the whole stack idles at roughly 150-250 MB of RAM.
+# Raise the memory limits below if the team or the data grows.
 
 x-database-url: &database-url postgresql://waira:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/waira_manager
+
+# Rotate container logs so they never fill the disk (3 files x 10 MB per service)
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 
 services:
   postgres:
@@ -17,13 +27,49 @@ services:
       POSTGRES_USER: waira
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
       POSTGRES_DB: waira_manager
+    # Small-footprint tuning: few connections, small buffers, no parallel workers, no JIT.
+    command:
+      - postgres
+      - -c
+      - max_connections=20
+      - -c
+      - shared_buffers=32MB
+      - -c
+      - effective_cache_size=128MB
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=16MB
+      - -c
+      - wal_buffers=1MB
+      - -c
+      - min_wal_size=32MB
+      - -c
+      - max_wal_size=256MB
+      - -c
+      - max_worker_processes=2
+      - -c
+      - max_parallel_workers=0
+      - -c
+      - max_parallel_workers_per_gather=0
+      - -c
+      - max_parallel_maintenance_workers=0
+      - -c
+      - autovacuum_max_workers=1
+      - -c
+      - jit=off
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U waira -d waira_manager"]
-      interval: 5s
+      interval: 10s
       timeout: 5s
       retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *logging
 
   # Applies pending migrations, then exits. The app starts only if it succeeds.
   migrate:
@@ -36,15 +82,20 @@ services:
       postgres:
         condition: service_healthy
     restart: "no"
+    logging: *logging
 
   app:
     build:
       context: .
       target: runner
     restart: unless-stopped
+    init: true
     environment:
       DATABASE_URL: *database-url
       AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET}
+      DB_POOL_MAX: "5"
+      # Keep the V8 heap well under the container limit so GC runs before the kernel OOM-kills it
+      NODE_OPTIONS: --max-old-space-size=256
     ports:
       - "${APP_PORT:-3000}:3000"
     volumes:
@@ -52,6 +103,11 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+    logging: *logging
 
 volumes:
   pgdata:

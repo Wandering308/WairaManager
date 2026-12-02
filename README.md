@@ -86,8 +86,8 @@ pnpm dev        # http://localhost:3000
 
 ## Production (Docker)
 
-`docker-compose.prod.yml` runs Postgres, a one-off `migrate` job (`prisma migrate deploy`) and the
-app (Next.js standalone server, ~300 MB image, non-root). The app starts only after migrations succeed.
+`docker-compose.prod.yml` runs Postgres, a one-off `migrate` job (`prisma migrate deploy`, built without
+the Next build) and the app (Next.js standalone server, ~300 MB image, non-root). The app starts only after migrations succeed.
 
 ```bash
 # .env next to the compose file (never commit it)
@@ -105,6 +105,10 @@ docker compose -f docker-compose.prod.yml run --rm \
   PWA only installs over HTTPS.
 - Data lives in two named volumes: `pgdata` (database) and `attachments` (uploaded files). Back up both.
 - Login rate limiting is in memory: run a single app replica.
+- Sized for a small team: memory limits of 384 MB (app) and 256 MB (Postgres), Postgres tuned for few
+  connections, a 5-connection DB pool (`DB_POOL_MAX`), rotated logs. Measured idle: ~70 MB app, ~35 MB DB.
+- `next build` needs ~1-2 GB of RAM: on a small VPS add swap or build elsewhere. After a deploy,
+  `docker image prune -f` frees the old images (the migrator image is the large one, ~2 GB).
 
 ## Scripts
 

@@ -2,7 +2,7 @@
 
 # Production image for WairaManager. Two targets:
 #   runner   (default) -> the Next.js standalone server, small and without dev tools
-#   migrator           -> full toolchain to run `prisma migrate deploy` and the seed
+#   migrator           -> dependencies only (no Next build) to run `prisma migrate deploy` and the seed
 # See docker-compose.prod.yml for how they are wired together.
 
 ARG NODE_VERSION=22-alpine
@@ -18,15 +18,16 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml prisma.config.ts ./
 COPY prisma ./prisma
 RUN pnpm install --frozen-lockfile
 
+# One-off jobs: migrations and seed. Built from deps, so it neither waits for nor carries the
+# Next build (seed.ts only needs the generated Prisma client, which postinstall already made).
+FROM deps AS migrator
+ENV NODE_ENV=production
+CMD ["pnpm", "exec", "prisma", "migrate", "deploy"]
+
 # Build
 FROM deps AS build
 COPY . .
 RUN pnpm build
-
-# One-off jobs: migrations and seed
-FROM build AS migrator
-ENV NODE_ENV=production
-CMD ["pnpm", "exec", "prisma", "migrate", "deploy"]
 
 # Runtime
 FROM node:${NODE_VERSION} AS runner
