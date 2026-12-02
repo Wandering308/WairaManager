@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { FileText, Film, Paperclip, Trash2 } from "lucide-react";
 import { deleteAttachmentAction, uploadAttachmentsAction } from "../attachment-actions";
+import { compressImages } from "@/modules/attachments/infrastructure/browser-image-compressor";
 import { FormMessage } from "@/components/ui/form";
 
 export type AttachmentView = {
@@ -22,10 +23,31 @@ const formatSize = (bytes: number) =>
 export function AttachmentsPanel({ workItemId, attachments }: { workItemId: number; attachments: AttachmentView[] }) {
   const [state, action, pending] = useActionState(uploadAttachmentsAction.bind(null, workItemId), undefined);
   const formRef = useRef<HTMLFormElement>(null);
+  const [compressing, setCompressing] = useState(false);
+  const busy = compressing || pending;
 
   useEffect(() => {
     if (state?.uploaded) formRef.current?.reset();
   }, [state]);
+
+  // Photos are shrunk in the browser before upload, so the server only stores them.
+  // Without JavaScript the plain form still submits the original files.
+  async function uploadCompressed(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    if (!input.files?.length) return;
+    setCompressing(true);
+    let files: File[];
+    try {
+      files = await compressImages(input.files);
+    } finally {
+      setCompressing(false);
+    }
+    input.value = "";
+
+    const formData = new FormData();
+    for (const file of files) formData.append("files", file);
+    startTransition(() => action(formData));
+  }
 
   const images = attachments.filter((a) => a.mimeType.startsWith("image/") && a.mimeType !== "image/heic");
   const others = attachments.filter((a) => !images.includes(a));
@@ -67,18 +89,20 @@ export function AttachmentsPanel({ workItemId, attachments }: { workItemId: numb
       <form ref={formRef} action={action} className="flex flex-col gap-2">
         <label className="btn-ghost flex cursor-pointer items-center justify-center gap-2 border border-dashed border-border py-3">
           <Paperclip size={16} />
-          <span>{pending ? "Uploading…" : "Add photos or files"}</span>
+          <span>{compressing ? "Optimizing photos…" : pending ? "Uploading…" : "Add photos or files"}</span>
           <input
             type="file"
             name="files"
             multiple
             accept={ACCEPT}
             className="sr-only"
-            disabled={pending}
-            onChange={(e) => e.currentTarget.form?.requestSubmit()}
+            disabled={busy}
+            onChange={uploadCompressed}
           />
         </label>
-        <p className="text-xs text-muted">Up to 10 MB each, 25 MB per upload. On a phone you can take a photo directly.</p>
+        <p className="text-xs text-muted">
+          Up to 10 MB each, 25 MB per upload. Photos are resized before upload. On a phone you can take a photo directly.
+        </p>
         <FormMessage error={state?.error} success={state?.uploaded ? `${state.uploaded} file(s) uploaded.` : undefined} />
       </form>
     </div>
