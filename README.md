@@ -94,12 +94,15 @@ the Next build) and the app (Next.js standalone server, ~300 MB image, non-root)
 #   POSTGRES_PASSWORD="<random>"
 #   AUTH_SECRET="<at least 32 random characters>"
 #   APP_PORT=3000   # optional, host port
+#   SEED_ADMIN_EMAIL=you@example.com          # main admin, created on deploy
+#   SEED_ADMIN_PASSWORD="<8+ characters>"
+#   SEED_ADMIN_NAME="Your Name"               # optional
 docker compose -f docker-compose.prod.yml up -d --build
-
-# First admin
-docker compose -f docker-compose.prod.yml run --rm \
-  -e SEED_ADMIN_EMAIL=you@example.com -e SEED_ADMIN_PASSWORD='a-long-password' migrate pnpm db:seed
 ```
+
+The `migrate` job ensures the main admin exists on every deploy when `SEED_ADMIN_EMAIL` and
+`SEED_ADMIN_PASSWORD` are set. It never overwrites an existing user's password, so changing it later
+from `/account` sticks.
 
 - Put HTTPS in front (Dokploy/Traefik, Caddy, ...): the session cookie is `Secure` in production and the
   PWA only installs over HTTPS.

@@ -1,9 +1,7 @@
 # Production stack for the VPS (plain Compose or Dokploy "Compose" app).
 # Needs a .env next to this file with POSTGRES_PASSWORD and AUTH_SECRET (see README).
 #   docker compose -f docker-compose.prod.yml up -d --build
-# First admin:
-#   docker compose -f docker-compose.prod.yml run --rm \
-#     -e SEED_ADMIN_EMAIL=me@x.com -e SEED_ADMIN_PASSWORD='long-password' migrate pnpm db:seed
+# Main admin: set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD in .env and the migrate job creates it.
 # HTTPS is expected from a reverse proxy in front (Dokploy/Traefik, Caddy...): the session
 # cookie is Secure in production and the PWA needs HTTPS.
 #
@@ -72,12 +70,21 @@ services:
     logging: *logging
 
   # Applies pending migrations, then exits. The app starts only if it succeeds.
+  # With SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD in .env it also ensures the main admin exists.
+  # The seed is idempotent: it never overwrites the password of an existing user.
   migrate:
     build:
       context: .
       target: migrator
+    command:
+      - sh
+      - -c
+      - pnpm exec prisma migrate deploy && if [ -n "$$SEED_ADMIN_EMAIL" ]; then pnpm db:seed; fi
     environment:
       DATABASE_URL: *database-url
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SEED_ADMIN_NAME: ${SEED_ADMIN_NAME:-Admin}
     depends_on:
       postgres:
         condition: service_healthy
