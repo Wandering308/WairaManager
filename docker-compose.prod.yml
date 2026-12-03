@@ -104,7 +104,7 @@ services:
       # Keep the V8 heap well under the container limit so GC runs before the kernel OOM-kills it
       NODE_OPTIONS: --max-old-space-size=256
     ports:
-      - "${APP_PORT:-3000}:3000"
+      - "${APP_PORT:-3010}:3000"
     volumes:
       - attachments:/app/storage
     depends_on:

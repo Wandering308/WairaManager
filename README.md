@@ -93,7 +93,7 @@ the Next build) and the app (Next.js standalone server, ~300 MB image, non-root)
 # .env next to the compose file (never commit it)
 #   POSTGRES_PASSWORD="<random>"
 #   AUTH_SECRET="<at least 32 random characters>"
-#   APP_PORT=3000   # optional, host port
+#   APP_PORT=3010   # optional, host port (3000 is taken by the Dokploy panel)
 #   SEED_ADMIN_EMAIL=you@example.com          # main admin, created on deploy
 #   SEED_ADMIN_PASSWORD="<8+ characters>"
 #   SEED_ADMIN_NAME="Your Name"               # optional
